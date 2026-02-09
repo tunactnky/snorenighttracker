@@ -166,7 +166,7 @@ export default function SettingsScreen() {
 
         <View style={styles.footerInfo}>
           <MaterialCommunityIcons name="sleep" size={20} color={Colors.dark.textMuted} />
-          <Text style={styles.footerText}>SnoreGuard v1.0.0</Text>
+          <Text style={styles.footerText}>Snore Night Tracker v1.0.0</Text>
         </View>
       </ScrollView>
 
