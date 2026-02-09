@@ -11,6 +11,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
+import { useResponsive } from "@/hooks/useResponsive";
 
 interface FeatureItem {
   icon: React.ReactNode;
@@ -61,6 +62,7 @@ export default function PaywallScreen() {
   const insets = useSafeAreaInsets();
   const { setPaywallSeen, setSubscribed, setTrialEnd } = useApp();
   const buttonScale = useSharedValue(1);
+  const { horizontalPadding, isTablet } = useResponsive();
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
@@ -92,7 +94,7 @@ export default function PaywallScreen() {
   return (
     <View style={[styles.container, { paddingTop: topInset }]}>
       <ScrollView
-        contentContainerStyle={styles.scrollContent}
+        contentContainerStyle={[styles.scrollContent, { paddingHorizontal: horizontalPadding }]}
         showsVerticalScrollIndicator={false}
         bounces={false}
       >
@@ -131,7 +133,7 @@ export default function PaywallScreen() {
         </Animated.View>
       </ScrollView>
 
-      <View style={[styles.footer, { paddingBottom: bottomInset + 16 }]}>
+      <View style={[styles.footer, { paddingBottom: bottomInset + 16, paddingHorizontal: horizontalPadding }]}>
         <Animated.View style={buttonAnimStyle}>
           <Pressable
             onPress={handleStartTrial}
@@ -160,7 +162,6 @@ const styles = StyleSheet.create({
     backgroundColor: Colors.dark.background,
   },
   scrollContent: {
-    paddingHorizontal: 24,
     paddingBottom: 20,
   },
   closeButton: {
@@ -275,7 +276,6 @@ const styles = StyleSheet.create({
     color: Colors.dark.textMuted,
   },
   footer: {
-    paddingHorizontal: 24,
     gap: 12,
     alignItems: "center",
   },

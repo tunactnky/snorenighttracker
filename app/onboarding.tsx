@@ -3,10 +3,10 @@ import {
   View,
   Text,
   StyleSheet,
-  Dimensions,
   Pressable,
   FlatList,
   Platform,
+  useWindowDimensions,
 } from "react-native";
 import { router } from "expo-router";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
@@ -21,8 +21,7 @@ import Animated, {
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
-
-const { width: SCREEN_WIDTH } = Dimensions.get("window");
+import { useResponsive } from "@/hooks/useResponsive";
 
 interface OnboardingPage {
   id: string;
@@ -76,6 +75,8 @@ export default function OnboardingScreen() {
   const flatListRef = useRef<FlatList>(null);
   const { setOnboardingComplete } = useApp();
   const buttonScale = useSharedValue(1);
+  const { width: screenWidth } = useWindowDimensions();
+  const { horizontalPadding, isTablet } = useResponsive();
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
@@ -101,14 +102,14 @@ export default function OnboardingScreen() {
   }));
 
   const renderPage = ({ item, index }: { item: OnboardingPage; index: number }) => (
-    <View style={[styles.page, { width: SCREEN_WIDTH }]}>
+    <View style={[styles.page, { width: screenWidth }]}>
       <View style={[styles.iconContainer, { backgroundColor: `${item.color}15` }]}>
         <View style={[styles.iconInner, { backgroundColor: `${item.color}10` }]}>
           {item.icon}
         </View>
       </View>
-      <Text style={styles.title}>{item.title}</Text>
-      <Text style={styles.subtitle}>{item.subtitle}</Text>
+      <Text style={[styles.title, isTablet && { fontSize: 34 }]}>{item.title}</Text>
+      <Text style={[styles.subtitle, isTablet && { fontSize: 18, maxWidth: 400 }]}>{item.subtitle}</Text>
     </View>
   );
 
@@ -138,13 +139,13 @@ export default function OnboardingScreen() {
         showsHorizontalScrollIndicator={false}
         bounces={false}
         onMomentumScrollEnd={(e) => {
-          const idx = Math.round(e.nativeEvent.contentOffset.x / SCREEN_WIDTH);
+          const idx = Math.round(e.nativeEvent.contentOffset.x / screenWidth);
           setCurrentIndex(idx);
         }}
         scrollEventThrottle={16}
       />
 
-      <View style={[styles.footer, { paddingBottom: bottomInset + 20 }]}>
+      <View style={[styles.footer, { paddingBottom: bottomInset + 20, paddingHorizontal: horizontalPadding }]}>
         <View style={styles.dots}>
           {pages.map((_, i) => (
             <PageDot key={i} index={i} activeIndex={currentIndex} />

@@ -8,6 +8,7 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp, type SleepSession } from "@/contexts/AppContext";
 import { FlatList } from "react-native";
+import { useResponsive } from "@/hooks/useResponsive";
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -217,6 +218,7 @@ function SessionCard({
 export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const { sessions, deleteSession } = useApp();
+  const { horizontalPadding, isTablet } = useResponsive();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   const [playingSessionId, setPlayingSessionId] = useState<string | null>(null);
@@ -293,7 +295,7 @@ export default function HistoryScreen() {
       : 0;
 
   return (
-    <View style={[styles.container, { paddingTop: topInset + 16 }]}>
+    <View style={[styles.container, { paddingTop: topInset + 16, paddingHorizontal: horizontalPadding }]}>
       <Text style={styles.title}>Sleep History</Text>
 
       {totalSessions > 0 && (
@@ -363,7 +365,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
-    paddingHorizontal: 24,
   },
   title: {
     fontFamily: "DMSans_700Bold",

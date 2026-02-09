@@ -27,6 +27,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Colors from "@/constants/colors";
 import { useApp, type SnoreEvent } from "@/contexts/AppContext";
+import { useResponsive } from "@/hooks/useResponsive";
 
 const SNORE_THRESHOLD_BASE = -35;
 const RECORDING_INTERVAL = 1000;
@@ -34,6 +35,7 @@ const RECORDING_INTERVAL = 1000;
 export default function TrackScreen() {
   const insets = useSafeAreaInsets();
   const { addSession, sensitivity, isSubscribed } = useApp();
+  const { horizontalPadding, isTablet } = useResponsive();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   const [isRecording, setIsRecording] = useState(false);
@@ -303,7 +305,7 @@ export default function TrackScreen() {
   const levelBars = Array.from({ length: 12 }, (_, i) => i);
 
   return (
-    <View style={[styles.container, { paddingTop: topInset + 20 }]}>
+    <View style={[styles.container, { paddingTop: topInset + 20, paddingHorizontal: horizontalPadding }]}>
       <View style={styles.topSection}>
         <Text style={styles.greeting}>
           {isRecording ? "Recording..." : "Ready to Track"}
@@ -405,7 +407,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
-    paddingHorizontal: 24,
   },
   topSection: {
     alignItems: "center",

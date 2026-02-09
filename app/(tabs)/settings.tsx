@@ -4,6 +4,7 @@ import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
+import { useResponsive } from "@/hooks/useResponsive";
 import { ScrollView } from "react-native";
 import { router } from "expo-router";
 
@@ -50,6 +51,7 @@ export default function SettingsScreen() {
     sessions,
     deleteSession,
   } = useApp();
+  const { horizontalPadding, isTablet } = useResponsive();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
   const trialDaysLeft = trialEndDate
@@ -97,7 +99,7 @@ export default function SettingsScreen() {
   }
 
   return (
-    <View style={[styles.container, { paddingTop: topInset + 16 }]}>
+    <View style={[styles.container, { paddingTop: topInset + 16, paddingHorizontal: horizontalPadding }]}>
       <Text style={styles.title}>Settings</Text>
 
       <ScrollView
@@ -190,7 +192,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: Colors.dark.background,
-    paddingHorizontal: 24,
   },
   title: {
     fontFamily: "DMSans_700Bold",
