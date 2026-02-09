@@ -6,6 +6,8 @@ import {
   Pressable,
   Platform,
   Alert,
+  AppState,
+  type AppStateStatus,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Audio } from "expo-av";
@@ -43,10 +45,10 @@ export default function TrackScreen() {
   const recordingRef = useRef<Audio.Recording | null>(null);
   const startTimeRef = useRef<number>(0);
   const timerRef = useRef<ReturnType<typeof setInterval> | null>(null);
-  const meterRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const snoreEventsRef = useRef<SnoreEvent[]>([]);
   const snoreSecondsRef = useRef(0);
   const snoreCountRef = useRef(0);
+  const isRecordingRef = useRef(false);
 
   const pulseScale = useSharedValue(1);
   const pulseOpacity = useSharedValue(0.3);
@@ -56,8 +58,16 @@ export default function TrackScreen() {
 
   useEffect(() => {
     checkPermission();
+
+    const appStateListener = AppState.addEventListener("change", (nextState: AppStateStatus) => {
+      if (nextState === "active" && isRecordingRef.current && startTimeRef.current > 0) {
+        setElapsedTime(Math.floor((Date.now() - startTimeRef.current) / 1000));
+      }
+    });
+
     return () => {
       cleanup();
+      appStateListener.remove();
     };
   }, []);
 
@@ -121,7 +131,7 @@ export default function TrackScreen() {
 
   function cleanup() {
     if (timerRef.current) clearInterval(timerRef.current);
-    if (meterRef.current) clearInterval(meterRef.current);
+    isRecordingRef.current = false;
     if (recordingRef.current) {
       try {
         recordingRef.current.stopAndUnloadAsync();
@@ -156,6 +166,33 @@ export default function TrackScreen() {
         },
       );
 
+      recording.setProgressUpdateInterval(RECORDING_INTERVAL);
+      recording.setOnRecordingStatusUpdate((status) => {
+        if (!status.isRecording) return;
+        if (status.metering !== undefined) {
+          const db = status.metering;
+          const normalizedLevel = Math.max(0, Math.min(1, (db + 60) / 60));
+          setCurrentLevel(normalizedLevel);
+
+          const threshold = SNORE_THRESHOLD_BASE - ((sensitivity - 50) / 50) * 15;
+          if (db > threshold) {
+            snoreSecondsRef.current += 1;
+            const lastEvent = snoreEventsRef.current[snoreEventsRef.current.length - 1];
+            if (!lastEvent || Date.now() - lastEvent.timestamp > 5000) {
+              snoreCountRef.current += 1;
+              setSnoreCount(snoreCountRef.current);
+              snoreEventsRef.current.push({
+                timestamp: Date.now(),
+                intensity: normalizedLevel,
+              });
+              if (AppState.currentState === "active") {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+              }
+            }
+          }
+        }
+      });
+
       recordingRef.current = recording;
       startTimeRef.current = Date.now();
       snoreEventsRef.current = [];
@@ -164,39 +201,15 @@ export default function TrackScreen() {
       setSnoreCount(0);
       setElapsedTime(0);
       setIsRecording(true);
+      isRecordingRef.current = true;
 
       Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
       timerRef.current = setInterval(() => {
-        setElapsedTime(Math.floor((Date.now() - startTimeRef.current) / 1000));
+        if (isRecordingRef.current) {
+          setElapsedTime(Math.floor((Date.now() - startTimeRef.current) / 1000));
+        }
       }, 1000);
-
-      meterRef.current = setInterval(async () => {
-        if (!recordingRef.current) return;
-        try {
-          const status = await recordingRef.current.getStatusAsync();
-          if (status.isRecording && status.metering !== undefined) {
-            const db = status.metering;
-            const normalizedLevel = Math.max(0, Math.min(1, (db + 60) / 60));
-            setCurrentLevel(normalizedLevel);
-
-            const threshold = SNORE_THRESHOLD_BASE - ((sensitivity - 50) / 50) * 15;
-            if (db > threshold) {
-              snoreSecondsRef.current += 1;
-              const lastEvent = snoreEventsRef.current[snoreEventsRef.current.length - 1];
-              if (!lastEvent || Date.now() - lastEvent.timestamp > 5000) {
-                snoreCountRef.current += 1;
-                setSnoreCount(snoreCountRef.current);
-                snoreEventsRef.current.push({
-                  timestamp: Date.now(),
-                  intensity: normalizedLevel,
-                });
-                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
-              }
-            }
-          }
-        } catch {}
-      }, RECORDING_INTERVAL);
     } catch (err) {
       console.error("Failed to start recording:", err);
       Alert.alert("Error", "Could not start recording. Please try again.");
@@ -209,7 +222,7 @@ export default function TrackScreen() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Heavy);
 
     if (timerRef.current) clearInterval(timerRef.current);
-    if (meterRef.current) clearInterval(meterRef.current);
+    isRecordingRef.current = false;
 
     let recordingUri: string | undefined;
     try {
@@ -241,7 +254,10 @@ export default function TrackScreen() {
     setElapsedTime(0);
     setSnoreCount(0);
 
-    await Audio.setAudioModeAsync({ allowsRecordingIOS: false });
+    await Audio.setAudioModeAsync({
+      allowsRecordingIOS: false,
+      playsInSilentModeIOS: true,
+    });
   }
 
   function formatTime(seconds: number): string {
