@@ -112,37 +112,6 @@ export default function SettingsScreen() {
         showsVerticalScrollIndicator={false}
         contentContainerStyle={styles.scrollContent}
       >
-        <View style={styles.subscriptionCard}>
-          <View style={styles.subHeader}>
-            <View style={styles.subIconContainer}>
-              <MaterialCommunityIcons name="crown" size={24} color={Colors.dark.accent} />
-            </View>
-            <View style={styles.subTextContainer}>
-              <Text style={styles.subTitle}>
-                {isSubscribed ? t("settings.premium_active") : t("settings.free_plan")}
-              </Text>
-              <Text style={styles.subSubtitle}>
-                {isTrialActive
-                  ? t("settings.trial_ends", { days: trialDaysLeft })
-                  : isSubscribed
-                    ? t("settings.full_access")
-                    : t("settings.limited_features")}
-              </Text>
-            </View>
-          </View>
-          {!isSubscribed && (
-            <Pressable
-              onPress={handleUpgrade}
-              style={({ pressed }) => [
-                styles.upgradeButton,
-                pressed && { opacity: 0.85 },
-              ]}
-            >
-              <Text style={styles.upgradeButtonText}>{t("settings.upgrade")}</Text>
-            </Pressable>
-          )}
-        </View>
-
         <Text style={styles.sectionTitle}>{t("settings.language")}</Text>
         <View style={styles.sectionCard}>
           <SettingRow
