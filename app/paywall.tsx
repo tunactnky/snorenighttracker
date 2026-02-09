@@ -12,35 +12,13 @@ import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp } from "@/contexts/AppContext";
 import { useResponsive } from "@/hooks/useResponsive";
+import { useI18n } from "@/contexts/I18nContext";
 
 interface FeatureItem {
   icon: React.ReactNode;
   title: string;
   description: string;
 }
-
-const features: FeatureItem[] = [
-  {
-    icon: <MaterialCommunityIcons name="sleep" size={24} color={Colors.dark.primary} />,
-    title: "Unlimited Tracking",
-    description: "Record as many sleep sessions as you want",
-  },
-  {
-    icon: <Feather name="bar-chart-2" size={24} color={Colors.dark.secondary} />,
-    title: "Advanced Analytics",
-    description: "Detailed snoring patterns and trends",
-  },
-  {
-    icon: <Ionicons name="notifications-outline" size={24} color={Colors.dark.accent} />,
-    title: "Smart Alerts",
-    description: "Personalized insights about your sleep",
-  },
-  {
-    icon: <Feather name="download" size={24} color={Colors.dark.primary} />,
-    title: "Export Reports",
-    description: "Share sleep data with your doctor",
-  },
-];
 
 function FeatureRow({ feature, index }: { feature: FeatureItem; index: number }) {
   return (
@@ -63,9 +41,33 @@ export default function PaywallScreen() {
   const { setPaywallSeen, setSubscribed, setTrialEnd } = useApp();
   const buttonScale = useSharedValue(1);
   const { horizontalPadding, isTablet } = useResponsive();
+  const { t } = useI18n();
 
   const topInset = Platform.OS === "web" ? 67 : insets.top;
   const bottomInset = Platform.OS === "web" ? 34 : insets.bottom;
+
+  const features: FeatureItem[] = [
+    {
+      icon: <MaterialCommunityIcons name="sleep" size={24} color={Colors.dark.primary} />,
+      title: t("paywall.unlimited_tracking"),
+      description: t("paywall.unlimited_tracking_desc"),
+    },
+    {
+      icon: <Feather name="bar-chart-2" size={24} color={Colors.dark.secondary} />,
+      title: t("paywall.advanced_analytics"),
+      description: t("paywall.advanced_analytics_desc"),
+    },
+    {
+      icon: <Ionicons name="notifications-outline" size={24} color={Colors.dark.accent} />,
+      title: t("paywall.smart_alerts"),
+      description: t("paywall.smart_alerts_desc"),
+    },
+    {
+      icon: <Feather name="download" size={24} color={Colors.dark.primary} />,
+      title: t("paywall.export_reports"),
+      description: t("paywall.export_reports_desc"),
+    },
+  ];
 
   async function handleStartTrial() {
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
@@ -106,9 +108,9 @@ export default function PaywallScreen() {
           <View style={styles.crownBadge}>
             <MaterialCommunityIcons name="crown" size={36} color={Colors.dark.accent} />
           </View>
-          <Text style={styles.headerTitle}>Unlock Premium</Text>
+          <Text style={styles.headerTitle}>{t("paywall.unlock_premium")}</Text>
           <Text style={styles.headerSubtitle}>
-            Start your 7-day free trial and get access to all premium features
+            {t("paywall.subtitle")}
           </Text>
         </Animated.View>
 
@@ -123,13 +125,13 @@ export default function PaywallScreen() {
           style={styles.priceContainer}
         >
           <View style={styles.priceBadge}>
-            <Text style={styles.priceLabel}>7 DAYS FREE</Text>
+            <Text style={styles.priceLabel}>{t("paywall.days_free")}</Text>
           </View>
           <View style={styles.priceRow}>
-            <Text style={styles.priceAmount}>$4.99</Text>
-            <Text style={styles.pricePeriod}>/week after trial</Text>
+            <Text style={styles.priceAmount}>{t("paywall.price")}</Text>
+            <Text style={styles.pricePeriod}>{t("paywall.price_period")}</Text>
           </View>
-          <Text style={styles.priceNote}>Cancel anytime. No commitment.</Text>
+          <Text style={styles.priceNote}>{t("paywall.cancel_anytime")}</Text>
         </Animated.View>
       </ScrollView>
 
@@ -139,17 +141,16 @@ export default function PaywallScreen() {
             onPress={handleStartTrial}
             style={({ pressed }) => [styles.trialButton, pressed && { opacity: 0.9 }]}
           >
-            <Text style={styles.trialButtonText}>Start Free Trial</Text>
+            <Text style={styles.trialButtonText}>{t("paywall.start_free_trial")}</Text>
           </Pressable>
         </Animated.View>
 
         <Pressable onPress={handleSkip} hitSlop={12}>
-          <Text style={styles.skipText}>Continue with limited access</Text>
+          <Text style={styles.skipText}>{t("paywall.continue_limited")}</Text>
         </Pressable>
 
         <Text style={styles.legalText}>
-          Payment will be charged after the 7-day trial. Subscription auto-renews unless
-          canceled 24 hours before the end of the current period.
+          {t("paywall.legal_text")}
         </Text>
       </View>
     </View>

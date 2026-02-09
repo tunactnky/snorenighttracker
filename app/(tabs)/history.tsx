@@ -9,6 +9,9 @@ import Colors from "@/constants/colors";
 import { useApp, type SleepSession } from "@/contexts/AppContext";
 import { FlatList } from "react-native";
 import { useResponsive } from "@/hooks/useResponsive";
+import { useI18n } from "@/contexts/I18nContext";
+
+const LOCALE_MAP: Record<string, string> = { en: "en-US", es: "es-ES", zh: "zh-CN", ja: "ja-JP", ko: "ko-KR", fr: "fr-FR", de: "de-DE" };
 
 function formatDuration(seconds: number): string {
   const h = Math.floor(seconds / 3600);
@@ -26,7 +29,7 @@ function formatPlaybackTime(millis: number): string {
   return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
-function formatDate(timestamp: number): string {
+function formatDate(timestamp: number, t: (key: string) => string, locale: string): string {
   const date = new Date(timestamp);
   const now = new Date();
   const isToday =
@@ -40,17 +43,17 @@ function formatDate(timestamp: number): string {
     date.getMonth() === yesterday.getMonth() &&
     date.getFullYear() === yesterday.getFullYear();
 
-  if (isToday) return "Today";
-  if (isYesterday) return "Yesterday";
+  if (isToday) return t("history.today");
+  if (isYesterday) return t("history.yesterday");
 
-  return date.toLocaleDateString("en-US", {
+  return date.toLocaleDateString(locale, {
     month: "short",
     day: "numeric",
   });
 }
 
-function formatTime(timestamp: number): string {
-  return new Date(timestamp).toLocaleTimeString("en-US", {
+function formatTime(timestamp: number, locale: string): string {
+  return new Date(timestamp).toLocaleTimeString(locale, {
     hour: "numeric",
     minute: "2-digit",
     hour12: true,
@@ -66,6 +69,8 @@ function SessionCard({
   playbackPosition,
   playbackDuration,
   onTogglePlay,
+  t,
+  locale,
 }: {
   session: SleepSession;
   index: number;
@@ -75,13 +80,15 @@ function SessionCard({
   playbackPosition: number;
   playbackDuration: number;
   onTogglePlay: () => void;
+  t: (key: string) => string;
+  locale: string;
 }) {
   const snoreLevel =
     session.snorePercentage < 15
-      ? "Low"
+      ? t("history.low")
       : session.snorePercentage < 40
-        ? "Moderate"
-        : "High";
+        ? t("history.moderate")
+        : t("history.high");
   const snoreLevelColor =
     session.snorePercentage < 15
       ? Colors.dark.success
@@ -100,10 +107,10 @@ function SessionCard({
         style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
         onLongPress={() => {
           Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
-          Alert.alert("Delete Session", "Remove this sleep session?", [
-            { text: "Cancel", style: "cancel" },
+          Alert.alert(t("history.delete_session"), t("history.delete_confirm"), [
+            { text: t("history.cancel"), style: "cancel" },
             {
-              text: "Delete",
+              text: t("history.delete"),
               style: "destructive",
               onPress: onDelete,
             },
@@ -113,7 +120,7 @@ function SessionCard({
         <View style={styles.cardHeader}>
           <View style={styles.cardDateRow}>
             <MaterialCommunityIcons name="sleep" size={18} color={Colors.dark.primary} />
-            <Text style={styles.cardDate}>{formatDate(session.startTime)}</Text>
+            <Text style={styles.cardDate}>{formatDate(session.startTime, t, locale)}</Text>
           </View>
           <View style={[styles.levelBadge, { backgroundColor: `${snoreLevelColor}20` }]}>
             <Text style={[styles.levelBadgeText, { color: snoreLevelColor }]}>
@@ -124,7 +131,7 @@ function SessionCard({
 
         <View style={styles.cardTimeRow}>
           <Text style={styles.cardTime}>
-            {formatTime(session.startTime)} — {formatTime(session.endTime)}
+            {formatTime(session.startTime, locale)} — {formatTime(session.endTime, locale)}
           </Text>
         </View>
 
@@ -140,7 +147,7 @@ function SessionCard({
               size={16}
               color={Colors.dark.textSecondary}
             />
-            <Text style={styles.cardStatValue}>{session.snoreCount} events</Text>
+            <Text style={styles.cardStatValue}>{session.snoreCount} {t("history.events")}</Text>
           </View>
           <View style={styles.cardStatDivider} />
           <View style={styles.cardStat}>
@@ -207,7 +214,7 @@ function SessionCard({
         {!hasRecording && (
           <View style={styles.noRecordingRow}>
             <Ionicons name="mic-off-outline" size={14} color={Colors.dark.textMuted} />
-            <Text style={styles.noRecordingText}>No audio recording</Text>
+            <Text style={styles.noRecordingText}>{t("history.no_audio")}</Text>
           </View>
         )}
       </Pressable>
@@ -219,7 +226,9 @@ export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const { sessions, deleteSession } = useApp();
   const { horizontalPadding, isTablet } = useResponsive();
+  const { t, language } = useI18n();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+  const locale = LOCALE_MAP[language] || "en-US";
 
   const [playingSessionId, setPlayingSessionId] = useState<string | null>(null);
   const [playbackProgress, setPlaybackProgress] = useState(0);
@@ -278,9 +287,9 @@ export default function HistoryScreen() {
       setPlayingSessionId(session.id);
     } catch (err) {
       console.error("Playback error:", err);
-      Alert.alert("Playback Error", "Could not play the recording. The file may have been removed.");
+      Alert.alert(t("history.playback_error_title"), t("history.playback_error_msg"));
     }
-  }, [playingSessionId, stopPlayback]);
+  }, [playingSessionId, stopPlayback, t]);
 
   const totalSessions = sessions.length;
   const avgSnorePercentage =
@@ -296,21 +305,21 @@ export default function HistoryScreen() {
 
   return (
     <View style={[styles.container, { paddingTop: topInset + 16, paddingHorizontal: horizontalPadding }]}>
-      <Text style={styles.title}>Sleep History</Text>
+      <Text style={styles.title}>{t("history.title")}</Text>
 
       {totalSessions > 0 && (
         <View style={styles.summaryRow}>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryValue}>{totalSessions}</Text>
-            <Text style={styles.summaryLabel}>Sessions</Text>
+            <Text style={styles.summaryLabel}>{t("history.sessions")}</Text>
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryValue}>{formatDuration(totalDuration)}</Text>
-            <Text style={styles.summaryLabel}>Total Time</Text>
+            <Text style={styles.summaryLabel}>{t("history.total_time")}</Text>
           </View>
           <View style={styles.summaryCard}>
             <Text style={styles.summaryValue}>{avgSnorePercentage}%</Text>
-            <Text style={styles.summaryLabel}>Avg Snoring</Text>
+            <Text style={styles.summaryLabel}>{t("history.avg_snoring")}</Text>
           </View>
         </View>
       )}
@@ -333,6 +342,8 @@ export default function HistoryScreen() {
             playbackPosition={playingSessionId === item.id ? playbackPosition : 0}
             playbackDuration={playingSessionId === item.id ? playbackDuration : 0}
             onTogglePlay={() => togglePlay(item)}
+            t={t}
+            locale={locale}
           />
         )}
         contentContainerStyle={[
@@ -350,9 +361,9 @@ export default function HistoryScreen() {
                 color={Colors.dark.textMuted}
               />
             </View>
-            <Text style={styles.emptyTitle}>No sessions yet</Text>
+            <Text style={styles.emptyTitle}>{t("history.no_sessions")}</Text>
             <Text style={styles.emptySubtitle}>
-              Start tracking your sleep to see your history here
+              {t("history.no_sessions_subtitle")}
             </Text>
           </View>
         }

@@ -27,6 +27,7 @@ import Animated, {
 } from "react-native-reanimated";
 import Colors from "@/constants/colors";
 import { useApp, type SnoreEvent } from "@/contexts/AppContext";
+import { useI18n } from "@/contexts/I18nContext";
 import { useResponsive } from "@/hooks/useResponsive";
 
 const SNORE_THRESHOLD_BASE = -35;
@@ -35,6 +36,7 @@ const RECORDING_INTERVAL = 1000;
 export default function TrackScreen() {
   const insets = useSafeAreaInsets();
   const { addSession, sensitivity, isSubscribed } = useApp();
+  const { t } = useI18n();
   const { horizontalPadding, isTablet } = useResponsive();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
 
@@ -147,8 +149,8 @@ export default function TrackScreen() {
       granted = await requestPermission();
       if (!granted) {
         Alert.alert(
-          "Microphone Required",
-          "Please enable microphone access in Settings to track snoring.",
+          t("track.mic_required_title"),
+          t("track.mic_required_msg"),
         );
         return;
       }
@@ -214,7 +216,7 @@ export default function TrackScreen() {
       }, 1000);
     } catch (err) {
       console.error("Failed to start recording:", err);
-      Alert.alert("Error", "Could not start recording. Please try again.");
+      Alert.alert(t("track.error_title"), t("track.error_recording"));
     }
   }
 
@@ -308,12 +310,12 @@ export default function TrackScreen() {
     <View style={[styles.container, { paddingTop: topInset + 20, paddingHorizontal: horizontalPadding }]}>
       <View style={styles.topSection}>
         <Text style={styles.greeting}>
-          {isRecording ? "Recording..." : "Ready to Track"}
+          {isRecording ? t("track.recording") : t("track.ready")}
         </Text>
         <Text style={styles.subtitle}>
           {isRecording
-            ? "Place your phone nearby while you sleep"
-            : "Tap the button below to start tracking"}
+            ? t("track.recording_subtitle")
+            : t("track.ready_subtitle")}
         </Text>
       </View>
 
@@ -365,7 +367,7 @@ export default function TrackScreen() {
       <View style={styles.statsSection}>
         <View style={styles.timerContainer}>
           <Text style={styles.timerLabel}>
-            {isRecording ? "Duration" : "Last Session"}
+            {isRecording ? t("track.duration") : t("track.last_session")}
           </Text>
           <Text style={styles.timerValue}>{formatTime(elapsedTime)}</Text>
         </View>
@@ -376,7 +378,7 @@ export default function TrackScreen() {
               <MaterialCommunityIcons name="sleep" size={20} color={Colors.dark.primary} />
             </View>
             <Text style={styles.statValue}>{snoreCount}</Text>
-            <Text style={styles.statLabel}>Snore Events</Text>
+            <Text style={styles.statLabel}>{t("track.snore_events")}</Text>
           </View>
 
           <View style={styles.statCard}>
@@ -386,7 +388,7 @@ export default function TrackScreen() {
             <Text style={styles.statValue}>
               {currentLevel > 0 ? `${Math.round(currentLevel * 100)}%` : "--"}
             </Text>
-            <Text style={styles.statLabel}>Audio Level</Text>
+            <Text style={styles.statLabel}>{t("track.audio_level")}</Text>
           </View>
         </View>
       </View>
@@ -395,7 +397,7 @@ export default function TrackScreen() {
         <View style={styles.permissionBanner}>
           <Ionicons name="alert-circle" size={18} color={Colors.dark.accent} />
           <Text style={styles.permissionText}>
-            Microphone access needed for tracking
+            {t("track.mic_needed")}
           </Text>
         </View>
       )}
