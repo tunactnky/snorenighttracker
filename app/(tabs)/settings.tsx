@@ -148,12 +148,6 @@ export default function SettingsScreen() {
         <Text style={styles.sectionTitle}>{t("settings.account")}</Text>
         <View style={styles.sectionCard}>
           <SettingRow
-            icon={<Ionicons name="refresh-outline" size={20} color={Colors.dark.primary} />}
-            title={t("settings.restore_purchases")}
-            onPress={handleRestorePurchases}
-          />
-          <View style={styles.rowDivider} />
-          <SettingRow
             icon={<Feather name="info" size={20} color={Colors.dark.textSecondary} />}
             title={t("settings.about")}
             subtitle={t("settings.version")}
