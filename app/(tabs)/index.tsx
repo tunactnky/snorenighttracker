@@ -211,8 +211,10 @@ export default function TrackScreen() {
     if (timerRef.current) clearInterval(timerRef.current);
     if (meterRef.current) clearInterval(meterRef.current);
 
+    let recordingUri: string | undefined;
     try {
       await recordingRef.current.stopAndUnloadAsync();
+      recordingUri = recordingRef.current.getURI() ?? undefined;
     } catch {}
 
     const endTime = Date.now();
@@ -228,6 +230,7 @@ export default function TrackScreen() {
         snoreCount: snoreCountRef.current,
         totalSnoreSeconds: snoreSecondsRef.current,
         snorePercentage: duration > 0 ? Math.round((snoreSecondsRef.current / duration) * 100) : 0,
+        recordingUri,
       };
       await addSession(session);
     }

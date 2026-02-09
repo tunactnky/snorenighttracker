@@ -15,6 +15,7 @@ export interface SleepSession {
   snoreCount: number;
   totalSnoreSeconds: number;
   snorePercentage: number;
+  recordingUri?: string;
 }
 
 interface AppContextValue {

@@ -1,7 +1,9 @@
+import { useState, useRef, useCallback } from "react";
 import { View, Text, StyleSheet, Pressable, Platform, Alert } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
 import Animated, { FadeInDown, SlideOutLeft } from "react-native-reanimated";
+import { Audio } from "expo-av";
 import * as Haptics from "expo-haptics";
 import Colors from "@/constants/colors";
 import { useApp, type SleepSession } from "@/contexts/AppContext";
@@ -14,6 +16,13 @@ function formatDuration(seconds: number): string {
     return `${h}h ${m}m`;
   }
   return `${m}m`;
+}
+
+function formatPlaybackTime(millis: number): string {
+  const totalSeconds = Math.floor(millis / 1000);
+  const m = Math.floor(totalSeconds / 60);
+  const s = totalSeconds % 60;
+  return `${m}:${s.toString().padStart(2, "0")}`;
 }
 
 function formatDate(timestamp: number): string {
@@ -51,10 +60,20 @@ function SessionCard({
   session,
   index,
   onDelete,
+  isPlaying,
+  playbackProgress,
+  playbackPosition,
+  playbackDuration,
+  onTogglePlay,
 }: {
   session: SleepSession;
   index: number;
   onDelete: () => void;
+  isPlaying: boolean;
+  playbackProgress: number;
+  playbackPosition: number;
+  playbackDuration: number;
+  onTogglePlay: () => void;
 }) {
   const snoreLevel =
     session.snorePercentage < 15
@@ -68,6 +87,8 @@ function SessionCard({
       : session.snorePercentage < 40
         ? Colors.dark.accent
         : Colors.dark.danger;
+
+  const hasRecording = !!session.recordingUri;
 
   return (
     <Animated.View
@@ -138,6 +159,56 @@ function SessionCard({
             ]}
           />
         </View>
+
+        {hasRecording && (
+          <View style={styles.playerContainer}>
+            <Pressable
+              onPress={() => {
+                Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
+                onTogglePlay();
+              }}
+              style={({ pressed }) => [
+                styles.playButton,
+                isPlaying && styles.playButtonActive,
+                pressed && { opacity: 0.7 },
+              ]}
+              hitSlop={8}
+            >
+              <Ionicons
+                name={isPlaying ? "pause" : "play"}
+                size={18}
+                color={isPlaying ? Colors.dark.danger : Colors.dark.primary}
+              />
+            </Pressable>
+
+            <View style={styles.playerBarContainer}>
+              <View style={styles.playerBarBg}>
+                <View
+                  style={[
+                    styles.playerBarFill,
+                    {
+                      width: `${Math.min(100, playbackProgress * 100)}%`,
+                      backgroundColor: isPlaying ? Colors.dark.primary : Colors.dark.textMuted,
+                    },
+                  ]}
+                />
+              </View>
+            </View>
+
+            <Text style={styles.playerTime}>
+              {isPlaying || playbackPosition > 0
+                ? `${formatPlaybackTime(playbackPosition)} / ${formatPlaybackTime(playbackDuration)}`
+                : formatPlaybackTime(session.duration * 1000)}
+            </Text>
+          </View>
+        )}
+
+        {!hasRecording && (
+          <View style={styles.noRecordingRow}>
+            <Ionicons name="mic-off-outline" size={14} color={Colors.dark.textMuted} />
+            <Text style={styles.noRecordingText}>No audio recording</Text>
+          </View>
+        )}
       </Pressable>
     </Animated.View>
   );
@@ -147,6 +218,67 @@ export default function HistoryScreen() {
   const insets = useSafeAreaInsets();
   const { sessions, deleteSession } = useApp();
   const topInset = Platform.OS === "web" ? 67 : insets.top;
+
+  const [playingSessionId, setPlayingSessionId] = useState<string | null>(null);
+  const [playbackProgress, setPlaybackProgress] = useState(0);
+  const [playbackPosition, setPlaybackPosition] = useState(0);
+  const [playbackDuration, setPlaybackDuration] = useState(0);
+  const soundRef = useRef<Audio.Sound | null>(null);
+
+  const stopPlayback = useCallback(async () => {
+    if (soundRef.current) {
+      try {
+        await soundRef.current.stopAsync();
+        await soundRef.current.unloadAsync();
+      } catch {}
+      soundRef.current = null;
+    }
+    setPlayingSessionId(null);
+    setPlaybackProgress(0);
+    setPlaybackPosition(0);
+    setPlaybackDuration(0);
+  }, []);
+
+  const togglePlay = useCallback(async (session: SleepSession) => {
+    if (playingSessionId === session.id) {
+      await stopPlayback();
+      return;
+    }
+
+    await stopPlayback();
+
+    if (!session.recordingUri) return;
+
+    try {
+      await Audio.setAudioModeAsync({
+        allowsRecordingIOS: false,
+        playsInSilentModeIOS: true,
+      });
+
+      const { sound } = await Audio.Sound.createAsync(
+        { uri: session.recordingUri },
+        { shouldPlay: true },
+        (status) => {
+          if (!status.isLoaded) return;
+          if (status.didJustFinish) {
+            stopPlayback();
+            return;
+          }
+          const pos = status.positionMillis ?? 0;
+          const dur = status.durationMillis ?? 1;
+          setPlaybackPosition(pos);
+          setPlaybackDuration(dur);
+          setPlaybackProgress(dur > 0 ? pos / dur : 0);
+        },
+      );
+
+      soundRef.current = sound;
+      setPlayingSessionId(session.id);
+    } catch (err) {
+      console.error("Playback error:", err);
+      Alert.alert("Playback Error", "Could not play the recording. The file may have been removed.");
+    }
+  }, [playingSessionId, stopPlayback]);
 
   const totalSessions = sessions.length;
   const avgSnorePercentage =
@@ -188,7 +320,17 @@ export default function HistoryScreen() {
           <SessionCard
             session={item}
             index={index}
-            onDelete={() => deleteSession(item.id)}
+            onDelete={async () => {
+              if (playingSessionId === item.id) {
+                await stopPlayback();
+              }
+              deleteSession(item.id);
+            }}
+            isPlaying={playingSessionId === item.id}
+            playbackProgress={playingSessionId === item.id ? playbackProgress : 0}
+            playbackPosition={playingSessionId === item.id ? playbackPosition : 0}
+            playbackDuration={playingSessionId === item.id ? playbackDuration : 0}
+            onTogglePlay={() => togglePlay(item)}
           />
         )}
         contentContainerStyle={[
@@ -333,6 +475,54 @@ const styles = StyleSheet.create({
   progressFill: {
     height: "100%",
     borderRadius: 2,
+  },
+  playerContainer: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 14,
+    gap: 12,
+  },
+  playButton: {
+    width: 38,
+    height: 38,
+    borderRadius: 19,
+    backgroundColor: Colors.dark.primaryMuted,
+    alignItems: "center",
+    justifyContent: "center",
+  },
+  playButtonActive: {
+    backgroundColor: Colors.dark.dangerMuted,
+  },
+  playerBarContainer: {
+    flex: 1,
+  },
+  playerBarBg: {
+    height: 4,
+    backgroundColor: Colors.dark.background,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  playerBarFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
+  playerTime: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 11,
+    color: Colors.dark.textSecondary,
+    minWidth: 70,
+    textAlign: "right",
+  },
+  noRecordingRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginTop: 12,
+    gap: 6,
+  },
+  noRecordingText: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 12,
+    color: Colors.dark.textMuted,
   },
   emptyState: {
     alignItems: "center",
