@@ -9,6 +9,7 @@ import { useFonts, DMSans_400Regular, DMSans_500Medium, DMSans_600SemiBold, DMSa
 import { ErrorBoundary } from "@/components/ErrorBoundary";
 import { queryClient } from "@/lib/query-client";
 import { AppProvider } from "@/contexts/AppContext";
+import { I18nProvider } from "@/contexts/I18nContext";
 
 SplashScreen.preventAutoHideAsync();
 
@@ -44,10 +45,12 @@ export default function RootLayout() {
       <QueryClientProvider client={queryClient}>
         <GestureHandlerRootView style={{ flex: 1 }}>
           <KeyboardProvider>
-            <AppProvider>
-              <StatusBar style="light" />
-              <RootLayoutNav />
-            </AppProvider>
+            <I18nProvider>
+              <AppProvider>
+                <StatusBar style="light" />
+                <RootLayoutNav />
+              </AppProvider>
+            </I18nProvider>
           </KeyboardProvider>
         </GestureHandlerRootView>
       </QueryClientProvider>
