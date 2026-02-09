@@ -17,7 +17,8 @@
       "supportsTablet": false,
       "bundleIdentifier": "com.snoreguard.app",
       "infoPlist": {
-        "NSMicrophoneUsageDescription": "SnoreGuard needs microphone access to detect and track snoring during sleep."
+        "NSMicrophoneUsageDescription": "SnoreGuard needs microphone access to detect and track snoring during sleep.",
+        "UIBackgroundModes": ["audio"]
       }
     },
     "android": {

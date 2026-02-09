@@ -146,6 +146,7 @@ export default function TrackScreen() {
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
+        staysActiveInBackground: true,
       });
 
       const { recording } = await Audio.Recording.createAsync(
