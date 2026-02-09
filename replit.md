@@ -19,6 +19,7 @@ Preferred communication style: Simple, everyday language.
   - `app/paywall.tsx` — Subscription/paywall screen shown after onboarding
   - `app/(tabs)/` — Main tab navigation with three tabs: Track (index), History, Settings
 - **State Management**: React Context (`contexts/AppContext.tsx`) handles all app state including onboarding completion, subscription status, sleep sessions, and sensitivity settings. Data is persisted locally using `@react-native-async-storage/async-storage`.
+- **Internationalization (i18n)**: React Context (`contexts/I18nContext.tsx`) manages 7 languages (en, es, zh, ja, ko, fr, de) with JSON translation files in `locales/` directory. Uses nested dot-notation keys (e.g., `t("settings.title")`) with `{{param}}` interpolation. Selected language persisted via AsyncStorage. All user-facing strings use the `t()` function from `useI18n()`. Language picker modal in Settings allows real-time switching.
 - **Styling**: Dark theme only (`userInterfaceStyle: "dark"`), with a centralized color palette in `constants/colors.ts`. Uses a navy/dark blue base with teal primary accent (#00D4AA).
 - **Animations**: `react-native-reanimated` for smooth animations throughout the UI
 - **Fonts**: DM Sans (Regular, Medium, SemiBold, Bold) via `@expo-google-fonts/dm-sans`
