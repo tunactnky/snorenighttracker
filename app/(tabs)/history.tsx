@@ -1,0 +1,363 @@
+import { View, Text, StyleSheet, Pressable, Platform, Alert } from "react-native";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
+import { Ionicons, MaterialCommunityIcons, Feather } from "@expo/vector-icons";
+import Animated, { FadeInDown, SlideOutLeft } from "react-native-reanimated";
+import * as Haptics from "expo-haptics";
+import Colors from "@/constants/colors";
+import { useApp, type SleepSession } from "@/contexts/AppContext";
+import { FlatList } from "react-native";
+
+function formatDuration(seconds: number): string {
+  const h = Math.floor(seconds / 3600);
+  const m = Math.floor((seconds % 3600) / 60);
+  if (h > 0) {
+    return `${h}h ${m}m`;
+  }
+  return `${m}m`;
+}
+
+function formatDate(timestamp: number): string {
+  const date = new Date(timestamp);
+  const now = new Date();
+  const isToday =
+    date.getDate() === now.getDate() &&
+    date.getMonth() === now.getMonth() &&
+    date.getFullYear() === now.getFullYear();
+  const yesterday = new Date(now);
+  yesterday.setDate(yesterday.getDate() - 1);
+  const isYesterday =
+    date.getDate() === yesterday.getDate() &&
+    date.getMonth() === yesterday.getMonth() &&
+    date.getFullYear() === yesterday.getFullYear();
+
+  if (isToday) return "Today";
+  if (isYesterday) return "Yesterday";
+
+  return date.toLocaleDateString("en-US", {
+    month: "short",
+    day: "numeric",
+  });
+}
+
+function formatTime(timestamp: number): string {
+  return new Date(timestamp).toLocaleTimeString("en-US", {
+    hour: "numeric",
+    minute: "2-digit",
+    hour12: true,
+  });
+}
+
+function SessionCard({
+  session,
+  index,
+  onDelete,
+}: {
+  session: SleepSession;
+  index: number;
+  onDelete: () => void;
+}) {
+  const snoreLevel =
+    session.snorePercentage < 15
+      ? "Low"
+      : session.snorePercentage < 40
+        ? "Moderate"
+        : "High";
+  const snoreLevelColor =
+    session.snorePercentage < 15
+      ? Colors.dark.success
+      : session.snorePercentage < 40
+        ? Colors.dark.accent
+        : Colors.dark.danger;
+
+  return (
+    <Animated.View
+      entering={FadeInDown.delay(index * 80).springify()}
+      exiting={SlideOutLeft.duration(200)}
+    >
+      <Pressable
+        style={({ pressed }) => [styles.card, pressed && { opacity: 0.85 }]}
+        onLongPress={() => {
+          Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Medium);
+          Alert.alert("Delete Session", "Remove this sleep session?", [
+            { text: "Cancel", style: "cancel" },
+            {
+              text: "Delete",
+              style: "destructive",
+              onPress: onDelete,
+            },
+          ]);
+        }}
+      >
+        <View style={styles.cardHeader}>
+          <View style={styles.cardDateRow}>
+            <MaterialCommunityIcons name="sleep" size={18} color={Colors.dark.primary} />
+            <Text style={styles.cardDate}>{formatDate(session.startTime)}</Text>
+          </View>
+          <View style={[styles.levelBadge, { backgroundColor: `${snoreLevelColor}20` }]}>
+            <Text style={[styles.levelBadgeText, { color: snoreLevelColor }]}>
+              {snoreLevel}
+            </Text>
+          </View>
+        </View>
+
+        <View style={styles.cardTimeRow}>
+          <Text style={styles.cardTime}>
+            {formatTime(session.startTime)} — {formatTime(session.endTime)}
+          </Text>
+        </View>
+
+        <View style={styles.cardStats}>
+          <View style={styles.cardStat}>
+            <Ionicons name="time-outline" size={16} color={Colors.dark.textSecondary} />
+            <Text style={styles.cardStatValue}>{formatDuration(session.duration)}</Text>
+          </View>
+          <View style={styles.cardStatDivider} />
+          <View style={styles.cardStat}>
+            <MaterialCommunityIcons
+              name="waveform"
+              size={16}
+              color={Colors.dark.textSecondary}
+            />
+            <Text style={styles.cardStatValue}>{session.snoreCount} events</Text>
+          </View>
+          <View style={styles.cardStatDivider} />
+          <View style={styles.cardStat}>
+            <Feather name="percent" size={14} color={Colors.dark.textSecondary} />
+            <Text style={styles.cardStatValue}>{session.snorePercentage}%</Text>
+          </View>
+        </View>
+
+        <View style={styles.progressBar}>
+          <View
+            style={[
+              styles.progressFill,
+              {
+                width: `${Math.min(100, session.snorePercentage)}%`,
+                backgroundColor: snoreLevelColor,
+              },
+            ]}
+          />
+        </View>
+      </Pressable>
+    </Animated.View>
+  );
+}
+
+export default function HistoryScreen() {
+  const insets = useSafeAreaInsets();
+  const { sessions, deleteSession } = useApp();
+  const topInset = Platform.OS === "web" ? 67 : insets.top;
+
+  const totalSessions = sessions.length;
+  const avgSnorePercentage =
+    totalSessions > 0
+      ? Math.round(
+          sessions.reduce((sum, s) => sum + s.snorePercentage, 0) / totalSessions,
+        )
+      : 0;
+  const totalDuration =
+    totalSessions > 0
+      ? sessions.reduce((sum, s) => sum + s.duration, 0)
+      : 0;
+
+  return (
+    <View style={[styles.container, { paddingTop: topInset + 16 }]}>
+      <Text style={styles.title}>Sleep History</Text>
+
+      {totalSessions > 0 && (
+        <View style={styles.summaryRow}>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryValue}>{totalSessions}</Text>
+            <Text style={styles.summaryLabel}>Sessions</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryValue}>{formatDuration(totalDuration)}</Text>
+            <Text style={styles.summaryLabel}>Total Time</Text>
+          </View>
+          <View style={styles.summaryCard}>
+            <Text style={styles.summaryValue}>{avgSnorePercentage}%</Text>
+            <Text style={styles.summaryLabel}>Avg Snoring</Text>
+          </View>
+        </View>
+      )}
+
+      <FlatList
+        data={sessions}
+        keyExtractor={(item) => item.id}
+        renderItem={({ item, index }) => (
+          <SessionCard
+            session={item}
+            index={index}
+            onDelete={() => deleteSession(item.id)}
+          />
+        )}
+        contentContainerStyle={[
+          styles.listContent,
+          sessions.length === 0 && styles.emptyListContent,
+        ]}
+        showsVerticalScrollIndicator={false}
+        scrollEnabled={sessions.length > 0}
+        ListEmptyComponent={
+          <View style={styles.emptyState}>
+            <View style={styles.emptyIcon}>
+              <MaterialCommunityIcons
+                name="sleep"
+                size={48}
+                color={Colors.dark.textMuted}
+              />
+            </View>
+            <Text style={styles.emptyTitle}>No sessions yet</Text>
+            <Text style={styles.emptySubtitle}>
+              Start tracking your sleep to see your history here
+            </Text>
+          </View>
+        }
+      />
+    </View>
+  );
+}
+
+const styles = StyleSheet.create({
+  container: {
+    flex: 1,
+    backgroundColor: Colors.dark.background,
+    paddingHorizontal: 24,
+  },
+  title: {
+    fontFamily: "DMSans_700Bold",
+    fontSize: 28,
+    color: Colors.dark.text,
+    marginBottom: 20,
+  },
+  summaryRow: {
+    flexDirection: "row",
+    gap: 10,
+    marginBottom: 20,
+  },
+  summaryCard: {
+    flex: 1,
+    backgroundColor: Colors.dark.cardBackground,
+    borderRadius: 14,
+    padding: 14,
+    alignItems: "center",
+    borderWidth: 1,
+    borderColor: Colors.dark.cardBorder,
+  },
+  summaryValue: {
+    fontFamily: "DMSans_700Bold",
+    fontSize: 18,
+    color: Colors.dark.primary,
+    marginBottom: 2,
+  },
+  summaryLabel: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 11,
+    color: Colors.dark.textSecondary,
+  },
+  listContent: {
+    paddingBottom: 100,
+    gap: 12,
+  },
+  emptyListContent: {
+    flex: 1,
+    justifyContent: "center",
+  },
+  card: {
+    backgroundColor: Colors.dark.cardBackground,
+    borderRadius: 18,
+    padding: 18,
+    borderWidth: 1,
+    borderColor: Colors.dark.cardBorder,
+  },
+  cardHeader: {
+    flexDirection: "row",
+    justifyContent: "space-between",
+    alignItems: "center",
+    marginBottom: 8,
+  },
+  cardDateRow: {
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 8,
+  },
+  cardDate: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 16,
+    color: Colors.dark.text,
+  },
+  levelBadge: {
+    paddingHorizontal: 10,
+    paddingVertical: 4,
+    borderRadius: 8,
+  },
+  levelBadgeText: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 12,
+  },
+  cardTimeRow: {
+    marginBottom: 14,
+  },
+  cardTime: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 13,
+    color: Colors.dark.textSecondary,
+  },
+  cardStats: {
+    flexDirection: "row",
+    alignItems: "center",
+    marginBottom: 14,
+  },
+  cardStat: {
+    flex: 1,
+    flexDirection: "row",
+    alignItems: "center",
+    gap: 6,
+  },
+  cardStatValue: {
+    fontFamily: "DMSans_500Medium",
+    fontSize: 13,
+    color: Colors.dark.text,
+  },
+  cardStatDivider: {
+    width: 1,
+    height: 16,
+    backgroundColor: Colors.dark.divider,
+    marginHorizontal: 4,
+  },
+  progressBar: {
+    height: 4,
+    backgroundColor: Colors.dark.background,
+    borderRadius: 2,
+    overflow: "hidden",
+  },
+  progressFill: {
+    height: "100%",
+    borderRadius: 2,
+  },
+  emptyState: {
+    alignItems: "center",
+    paddingHorizontal: 40,
+  },
+  emptyIcon: {
+    width: 96,
+    height: 96,
+    borderRadius: 48,
+    backgroundColor: Colors.dark.cardBackground,
+    alignItems: "center",
+    justifyContent: "center",
+    marginBottom: 20,
+  },
+  emptyTitle: {
+    fontFamily: "DMSans_600SemiBold",
+    fontSize: 20,
+    color: Colors.dark.text,
+    marginBottom: 8,
+  },
+  emptySubtitle: {
+    fontFamily: "DMSans_400Regular",
+    fontSize: 15,
+    color: Colors.dark.textSecondary,
+    textAlign: "center",
+    lineHeight: 22,
+  },
+});
