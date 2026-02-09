@@ -13,12 +13,22 @@
       "resizeMode": "contain",
       "backgroundColor": "#0A1628"
     },
+    "locales": {
+      "en": "./locales/en.json",
+      "es": "./locales/es.json",
+      "zh": "./locales/zh.json",
+      "ja": "./locales/ja.json",
+      "ko": "./locales/ko.json",
+      "fr": "./locales/fr.json",
+      "de": "./locales/de.json"
+    },
     "ios": {
       "supportsTablet": true,
       "bundleIdentifier": "com.snoreguard.app",
       "infoPlist": {
         "NSMicrophoneUsageDescription": "SnoreGuard needs microphone access to detect and track snoring during sleep.",
-        "UIBackgroundModes": ["audio"]
+        "UIBackgroundModes": ["audio"],
+        "CFBundleLocalizations": ["en", "es", "zh-Hans", "ja", "ko", "fr", "de"]
       }
     },
     "android": {
