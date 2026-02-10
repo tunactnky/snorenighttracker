@@ -90,7 +90,7 @@ export default function OnboardingScreen() {
 
     if (isLast) {
       await setOnboardingComplete();
-      router.replace("/paywall");
+      router.replace("/(tabs)");
     } else {
       flatListRef.current?.scrollToIndex({ index: currentIndex + 1, animated: true });
     }
@@ -119,7 +119,7 @@ export default function OnboardingScreen() {
           <Pressable
             onPress={async () => {
               await setOnboardingComplete();
-              router.replace("/paywall");
+              router.replace("/(tabs)");
             }}
             hitSlop={16}
           >

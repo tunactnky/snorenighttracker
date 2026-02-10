@@ -12,8 +12,6 @@ export default function EntryScreen() {
 
     if (!hasCompletedOnboarding) {
       router.replace("/onboarding");
-    } else if (!hasSeenPaywall) {
-      router.replace("/paywall");
     } else {
       router.replace("/(tabs)");
     }
