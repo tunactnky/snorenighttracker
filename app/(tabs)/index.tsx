@@ -157,18 +157,51 @@ export default function TrackScreen() {
     }
 
     try {
+      if (recordingRef.current) {
+        try {
+          await recordingRef.current.stopAndUnloadAsync();
+        } catch {}
+        recordingRef.current = null;
+      }
+
       await Audio.setAudioModeAsync({
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
         staysActiveInBackground: true,
+        interruptionModeIOS: 0,
+        shouldDuckAndroid: true,
+        interruptionModeAndroid: 1,
+        playThroughEarpieceAndroid: false,
       });
 
-      const { recording } = await Audio.Recording.createAsync(
-        {
-          ...Audio.RecordingOptionsPresets.LOW_QUALITY,
-          isMeteringEnabled: true,
+      const recordingOptions: Audio.RecordingOptions = {
+        isMeteringEnabled: true,
+        android: {
+          extension: ".m4a",
+          outputFormat: 2,
+          audioEncoder: 3,
+          sampleRate: 44100,
+          numberOfChannels: 1,
+          bitRate: 128000,
         },
-      );
+        ios: {
+          extension: ".m4a",
+          outputFormat: undefined as unknown as number,
+          audioQuality: 96,
+          sampleRate: 44100,
+          numberOfChannels: 1,
+          bitRate: 128000,
+          linearPCMBitDepth: 16,
+          linearPCMIsBigEndian: false,
+          linearPCMIsFloat: false,
+        },
+        web: {
+          mimeType: "audio/webm",
+          bitsPerSecond: 128000,
+        },
+      };
+
+      const { recording } = await Audio.Recording.createAsync(recordingOptions);
 
       recording.setProgressUpdateInterval(RECORDING_INTERVAL);
       recording.setOnRecordingStatusUpdate((status) => {
@@ -216,6 +249,12 @@ export default function TrackScreen() {
       }, 1000);
     } catch (err) {
       console.error("Failed to start recording:", err);
+      try {
+        await Audio.setAudioModeAsync({
+          allowsRecordingIOS: false,
+          playsInSilentModeIOS: true,
+        });
+      } catch {}
       Alert.alert(t("track.error_title"), t("track.error_recording"));
     }
   }
