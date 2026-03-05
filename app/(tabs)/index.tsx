@@ -10,7 +10,7 @@ import {
   type AppStateStatus,
 } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
-import { Audio } from "expo-av";
+import { Audio, InterruptionModeIOS, InterruptionModeAndroid } from "expo-av";
 import * as Crypto from "expo-crypto";
 import * as Haptics from "expo-haptics";
 import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
@@ -139,7 +139,7 @@ export default function TrackScreen() {
     if (recordingRef.current) {
       try {
         recordingRef.current.stopAndUnloadAsync();
-      } catch {}
+      } catch { }
     }
   }
 
@@ -160,7 +160,7 @@ export default function TrackScreen() {
       if (recordingRef.current) {
         try {
           await recordingRef.current.stopAndUnloadAsync();
-        } catch {}
+        } catch { }
         recordingRef.current = null;
       }
 
@@ -168,9 +168,9 @@ export default function TrackScreen() {
         allowsRecordingIOS: true,
         playsInSilentModeIOS: true,
         staysActiveInBackground: true,
-        interruptionModeIOS: 0,
+        interruptionModeIOS: InterruptionModeIOS.DoNotMix,
         shouldDuckAndroid: true,
-        interruptionModeAndroid: 1,
+        interruptionModeAndroid: InterruptionModeAndroid.DoNotMix,
         playThroughEarpieceAndroid: false,
       });
 
@@ -186,8 +186,8 @@ export default function TrackScreen() {
         },
         ios: {
           extension: ".m4a",
-          outputFormat: undefined as unknown as number,
-          audioQuality: 96,
+          outputFormat: Audio.IOSOutputFormat.MPEG4AAC,
+          audioQuality: Audio.IOSAudioQuality.HIGH,
           sampleRate: 44100,
           numberOfChannels: 1,
           bitRate: 128000,
@@ -254,7 +254,7 @@ export default function TrackScreen() {
           allowsRecordingIOS: false,
           playsInSilentModeIOS: true,
         });
-      } catch {}
+      } catch { }
       Alert.alert(t("track.error_title"), t("track.error_recording"));
     }
   }
@@ -271,7 +271,7 @@ export default function TrackScreen() {
     try {
       await recordingRef.current.stopAndUnloadAsync();
       recordingUri = recordingRef.current.getURI() ?? undefined;
-    } catch {}
+    } catch { }
 
     const endTime = Date.now();
     const duration = Math.floor((endTime - startTimeRef.current) / 1000);
@@ -432,14 +432,7 @@ export default function TrackScreen() {
         </View>
       </View>
 
-      {hasPermission === false && (
-        <View style={styles.permissionBanner}>
-          <Ionicons name="alert-circle" size={18} color={Colors.dark.accent} />
-          <Text style={styles.permissionText}>
-            {t("track.mic_needed")}
-          </Text>
-        </View>
-      )}
+
     </View>
   );
 }
@@ -566,22 +559,5 @@ const styles = StyleSheet.create({
     fontSize: 12,
     color: Colors.dark.textSecondary,
   },
-  permissionBanner: {
-    position: "absolute",
-    bottom: 100,
-    left: 24,
-    right: 24,
-    flexDirection: "row",
-    alignItems: "center",
-    backgroundColor: Colors.dark.accentMuted,
-    paddingVertical: 12,
-    paddingHorizontal: 16,
-    borderRadius: 12,
-    gap: 8,
-  },
-  permissionText: {
-    fontFamily: "DMSans_500Medium",
-    fontSize: 13,
-    color: Colors.dark.accent,
-  },
+
 });
